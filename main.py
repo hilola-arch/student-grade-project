@@ -1,16 +1,88 @@
-# This is a sample Python script.
+from flask import Flask, render_template_string, request, redirect
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+app = Flask(__name__)
 
+# List to store student records
+students = []
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+@app.route('/')
+def index():
+    return render_template_string('''
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Student Records</title>
+        </head>
+        <body>
+            <h1>Student Records</h1>
+            <form method="post">
+                <label for="name">Name:</label>
+                <input type="text" id="name" name="name" required>
+                <br>
+                <label for="grade">Grade:</label>
+                <input type="number" id="grade" name="grade" required>
+                <br>
+                <button type="submit">Add Student</button>
+            </form>
+            <table border="1">
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Grade</th>
+                    <th>Delete</th>
+                </tr>
+                {% for student in students %}
+                <tr>
+                    <td>{{ student['id'] }}</td>
+                    <td>{{ student['name'] }}</td>
+                    <td>{{ student['grade'] }}</td>
+                    <td><a href="/delete/{{ student['id'] }}">Delete</a></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </body>
+        </html>
+    ''')
 
+@app.route('/', methods=['POST'])
+def add_student():
+    name = request.form['name']
+    grade = request.form['grade']
+    try:
+        grade = int(grade)
+        if not name or grade < 0 or grade > 100:
+            return "Invalid input. Please try again."
+        students.append({'id': len(students) + 1, 'name': name, 'grade': grade})
+        return redirect('/')
+    except ValueError:
+        return "Invalid input. Please try again."
 
-# Press the green button in the gutter to run the script.
+@app.route('/delete/<int:id>')
+def delete_student(id):
+    global students
+    students = [student for student in students if student['id'] != id]
+    return redirect('/')
+
+@app.route('/average_grade')
+def average_grade():
+    if not students:
+        return "No students registered."
+    total_grade = sum(student['grade'] for student in students)
+    average_grade = total_grade / len(students)
+    return f"Average Grade: {average_grade:.2f}"
+
+@app.route('/highest_grade')
+def highest_grade():
+    if not students:
+        return "No students registered."
+    highest_grade = max(student['grade'] for student in students)
+    return f"Highest Grade: {highest_grade}"
+
+@app.route('/count_students')
+def count_students():
+    return f"Number of Students: {len(students)}"
+
 if __name__ == '__main__':
-    print_hi('PyCharm')
-
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+    app.run(host='0.0.0.0', port=5000)
